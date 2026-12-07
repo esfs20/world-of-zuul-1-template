@@ -5,3 +5,9 @@
 # 忽略以下文件
 *.iml
 .DS_Store
+
+# 忽略任意层级的 IDE 配置目录与构建产物
+**/.idea/
+/test-out/
+/docs/
+*.class
