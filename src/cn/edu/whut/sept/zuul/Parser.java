@@ -2,17 +2,32 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.Scanner;
 
+/**
+ * 该类用于解析用户输入的命令，并将其转换为Command对象。
+ * 
+ * 是通过CommandWords类来检查输入的命令是否有效。
+ * 并且提供了一个方法来显示所有有效命令。
+ * 
+ * @auther 徐小川
+ * @version 1.0
+ */
+
 public class Parser
 {
     private CommandWords commands;
     private Scanner reader;
 
+    /** 构造函数 */
     public Parser()
     {
         commands = new CommandWords();
         reader = new Scanner(System.in);
     }
 
+    /**
+     * 获取用户输入的命令
+     * @return Command对象
+     */
     public Command getCommand()
     {
         String inputLine;
@@ -39,6 +54,7 @@ public class Parser
         }
     }
 
+    /** 显示所有有效命令 */
     public void showCommands()
     {
         commands.showAll();
