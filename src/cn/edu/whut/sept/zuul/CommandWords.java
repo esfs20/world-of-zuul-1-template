@@ -1,39 +1,39 @@
 package cn.edu.whut.sept.zuul;
-/**
- * 该类用于存储有效命令的字符串，并检查给定的字符串是否是有效命令。
- * 具体包含的命令有：
- * go quit help
- * 
- * @auther 徐小川
- * @version 1.0
- */
 
-public class CommandWords
-{
-    /** 存储有效命令的数组 */
-    private static final String[] validCommands = {
-            "go", "quit", "help"
-    };
-    /** 构造函数 */
-    public CommandWords()
-    {
-        // nothing to do at the moment...
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * 合法命令字集合。命令字不再硬编码，而是由CommandRegistry统一提供，
+ * 避免「新增命令要改两处」的问题。
+ *
+ * @author 徐小川
+ * @version 2.0
+ */
+public class CommandWords {
+
+    private final Set<String> validCommands;
+
+    /**
+     * @param words 已注册的命令字集合
+     */
+    public CommandWords(Collection<String> words) {
+        this.validCommands = new LinkedHashSet<>(words);
     }
-    /** 检查给定的字符串是否是有效命令 */
-    public boolean isCommand(String aString)
-    {
-        for(int i = 0; i < validCommands.length; i++) {
-            if(validCommands[i].equals(aString))
-                return true;
-        }
-        return false;
+
+    /**
+     * @param aString 待判断的词
+     * @return 是合法命令返回 {@code true}
+     */
+    public boolean isCommand(String aString) {
+        return aString != null && validCommands.contains(aString);
     }
-    /** 显示所有有效命令 */
-    public void showAll()
-    {
-        for(String command: validCommands) {
-            System.out.print(command + "  ");
-        }
-        System.out.println();
+
+    /**
+     * @return 以两个空格分隔的命令字列表，供终端打印
+     */
+    public String showAll() {
+        return String.join("  ", validCommands);
     }
 }

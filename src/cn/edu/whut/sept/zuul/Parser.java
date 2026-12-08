@@ -1,62 +1,55 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
- * 该类用于解析用户输入的命令，并将其转换为Command对象。
- * 
- * 是通过CommandWords类来检查输入的命令是否有效。
- * 并且提供了一个方法来显示所有有效命令。
- * 
- * @auther 徐小川
- * @version 1.0
+ * 命令解析器：从标准输入读取一行，取出前两个词并封装为 {@link Command}。
+ *
+ * @author 徐小川
+ * @version 2.0
  */
+public class Parser {
 
-public class Parser
-{
-    private CommandWords commands;
-    private Scanner reader;
+    private final CommandWords commands;
+    private final Scanner reader;
 
-    /** 构造函数 */
-    public Parser()
-    {
-        commands = new CommandWords();
-        reader = new Scanner(System.in);
+    /**
+     * @param commands 合法命令字集合，由外部注入以便测试
+     */
+    public Parser(CommandWords commands) {
+        this.commands = commands;
+        this.reader = new Scanner(System.in);
     }
 
     /**
-     * 获取用户输入的命令
-     * @return Command对象
+     * 读取用户输入。输入流结束（如管道输入耗尽）时返回 {@code quit} 使游戏正常退出，
+     * 避免 {@code nextLine()} 抛出 {@link NoSuchElementException}。
+     *
+     * @return 解析后的命令；未知命令返回命令字为 {@code null} 的 {@link Command}
      */
-    public Command getCommand()
-    {
-        String inputLine;
-        String word1 = null;
-        String word2 = null;
-
+    public Command getCommand() {
         System.out.print("> ");
-
-        inputLine = reader.nextLine();
+        String inputLine;
+        try {
+            inputLine = reader.nextLine();
+        } catch (NoSuchElementException e) {
+            return new Command("quit", null);
+        }
 
         Scanner tokenizer = new Scanner(inputLine);
-        if(tokenizer.hasNext()) {
-            word1 = tokenizer.next();   
-            if(tokenizer.hasNext()) {
-                word2 = tokenizer.next();
-            }
-        }
+        String word1 = tokenizer.hasNext() ? tokenizer.next() : null;
+        String word2 = tokenizer.hasNext() ? tokenizer.next() : null;
+        tokenizer.close();
 
-        if(commands.isCommand(word1)) {
-            return new Command(word1, word2);
-        }
-        else {
-            return new Command(null, word2);
-        }
+        // 修复原实现：未知命令仍把第二词塞进 Command(null, word2) 的问题
+        return commands.isCommand(word1) ? new Command(word1, word2) : new Command(null, null);
     }
 
-    /** 显示所有有效命令 */
-    public void showCommands()
-    {
-        commands.showAll();
+    /**
+     * 打印当前全部可用命令。
+     */
+    public void showCommands() {
+        System.out.println(commands.showAll());
     }
 }

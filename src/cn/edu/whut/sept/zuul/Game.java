@@ -15,6 +15,7 @@ package cn.edu.whut.sept.zuul;
 
 public class Game
 {
+    private final CommandRegistry registry = new CommandRegistry();
     private Parser parser;
     private Room currentRoom;
 
@@ -23,9 +24,21 @@ public class Game
      */
     public Game()
     {
+        registerCommands();
+        parser = new Parser(new CommandWords(registry.words()));
         createRooms();
-        parser = new Parser();
+
     }
+
+    /**
+     * 注册游戏命令.
+     */
+    private void registerCommands() {
+        registry.register("help", c -> { printHelp(); return false; });
+        registry.register("go",   c -> { goRoom(c);  return false; });
+        registry.register("quit", this::quit);
+    }
+
 
     /**
      * 创建所有房间对象并连接其出口用以构建迷宫.
@@ -90,32 +103,19 @@ public class Game
     }
 
     /**
-     * 执行用户输入的游戏指令.
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
-     * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
+     * 处理用户输入的命令，分派给对应的命令处理器执行.
+     * 如果命令字未知，则打印提示信息。
+     * @param command
+     * @return
      */
-    private boolean processCommand(Command command)
-    {
-        boolean wantToQuit = false;
-
-        if(command.isUnknown()) {
+    private boolean processCommand(Command command) {
+        if (command.isUnknown()) {
             System.out.println("I don't know what you mean...");
             return false;
         }
-
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
-        }
-        else if (commandWord.equals("go")) {
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        // else command not recognised.
-        return wantToQuit;
+        return registry.execute(command);
     }
+
 
     // implementations of user commands:
 
