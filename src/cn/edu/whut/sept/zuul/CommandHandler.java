@@ -1,7 +1,7 @@
 package cn.edu.whut.sept.zuul;
 /**命令处理器:将一个命令字映射到一段可执行逻辑
- * 
- * @auther 
+ *
+ * @author 徐小川
  * @version 1.0
  */
 

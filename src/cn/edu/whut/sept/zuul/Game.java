@@ -128,8 +128,8 @@ public class Game
     /**
      * 处理用户输入的命令，分派给对应的命令处理器执行.
      * 如果命令字未知，则打印提示信息。
-     * @param command
-     * @return
+     * @param command 解析器产生的命令对象
+     * @return {@code true} 表示游戏结束，{@code false} 表示继续循环
      */
 
     private boolean processCommand(Command command) {

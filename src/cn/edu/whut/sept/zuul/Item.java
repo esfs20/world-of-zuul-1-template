@@ -2,10 +2,10 @@ package cn.edu.whut.sept.zuul;
 
 /**
  * 房间内或玩家背包中的物品,包含名称,描述和重量属性
- * 
+ *
  * 重量用于限制玩家背包的容量,魔法饼干是一类重量为0的特殊物品,吃下它可以增加背包大小
- * 
- * @auther 徐小川
+ *
+ * @author 徐小川
  * @version 1.0
  */
 public class Item {
@@ -34,7 +34,7 @@ public class Item {
         return "cookie".equalsIgnoreCase(name);
     }
 
-    @Override 
+    @Override
     public String toString() {
         return name + " (" + weight + "kg): " + description;
     }

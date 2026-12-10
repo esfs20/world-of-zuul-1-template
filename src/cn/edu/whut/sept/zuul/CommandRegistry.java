@@ -8,8 +8,8 @@ import java.util.Set;
 
 /**
  * 命令注册表:将命令字映射到处理器
- * 
- * @auther
+ *
+ * @author 徐小川
  * @version 1.0
  */
 
