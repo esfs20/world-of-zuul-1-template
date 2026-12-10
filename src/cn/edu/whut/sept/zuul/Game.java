@@ -1,3 +1,10 @@
+package cn.edu.whut.sept.zuul;
+
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
+import java.util.Random;
 /**
  * 该类是“World-of-Zuul”应用程序的主类。
  * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
@@ -11,69 +18,85 @@
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
  */
-package cn.edu.whut.sept.zuul;
+
 
 public class Game
 {
     private final CommandRegistry registry = new CommandRegistry();
-    private Parser parser;
-    private Room currentRoom;
+    private final Deque<Room> history = new ArrayDeque<>();
+    private final Random cookieRandom = new Random(20261208L);
 
-    /**
-     * 创建游戏并初始化内部数据和解析器.
-     */
+    private Parser parser;
+    private Player player;
+    private Room startRoom;
+
+    /** 创建游戏并初始化内部数据和解析器 */
     public Game()
     {
+        createRooms();
+        player = new Player("Xiaochuan", startRoom);
         registerCommands();
         parser = new Parser(new CommandWords(registry.words()));
-        createRooms();
 
     }
 
-    /**
-     * 注册游戏命令.
-     */
+    /** 注册游戏命令 */
     private void registerCommands() {
-        registry.register("help", c -> { printHelp(); return false; });
-        registry.register("go",   c -> { goRoom(c);  return false; });
-        registry.register("quit", this::quit);
+        registry.register("help",  c -> { printHelp(); return false; });
+        registry.register("go",    c -> { goRoom(c);  return false; });
+        registry.register("quit",  this::quit);
+        registry.register("look",  c -> { look();     return false; });
+        registry.register("back",  c -> { back();     return false; });
+        registry.register("take",  c -> { take(c);    return false; });
+        registry.register("drop",  c -> { drop(c);    return false; });
+        registry.register("items", c -> { items();    return false; });
+        registry.register("eat",   c -> { eat(c);     return false; });
     }
 
 
     /**
      * 创建所有房间对象并连接其出口用以构建迷宫.
      */
-    private void createRooms()
-    {
-        Room outside, theater, pub, lab, office;
+    private void createRooms() {
+        Room outside = new Room("outside the main entrance of the university");
+        Room theater = new Room("in a lecture theater");
+        Room pub = new Room("in the campus pub");
+        Room lab = new Room("in a computing lab");
+        Room office = new Room("in the computing admin office");
 
-        // create the rooms
-        outside = new Room("outside the main entrance of the university");
-        theater = new Room("in a lecture theater");
-        pub = new Room("in the campus pub");
-        lab = new Room("in a computing lab");
-        office = new Room("in the computing admin office");
-
-        // initialise room exits
         outside.setExit("east", theater);
         outside.setExit("south", lab);
         outside.setExit("west", pub);
-
         theater.setExit("west", outside);
-
         pub.setExit("east", outside);
-
         lab.setExit("north", outside);
         lab.setExit("east", office);
-
         office.setExit("west", lab);
 
-        currentRoom = outside;  // start game outside
+        //传送房间的随机源固定
+        Room transporter = new TransporterRoom("in a shimmering teleport chamber",
+                Arrays.asList(outside, theater, pub, lab, office), new Random(20261209L));
+        lab.setExit("up", transporter);
+
+        //房间物件
+        outside.addItem(new Item("map", "a campus map", 1));
+        theater.addItem(new Item("book", "a software engineering textbook", 2));
+        pub.addItem(new Item("mug", "a heavy beer mug", 3));
+        lab.addItem(new Item("laptop", "an old laptop", 3));
+        office.addItem(new Item("anvil", "a very heavy iron anvil", 20));
+
+        //随机挑一个房间放 magic cookie
+        placeMagicCookie(Arrays.asList(theater, pub, lab, office));
+        startRoom = outside;
     }
 
-    /**
-     *  游戏主控循环，直到用户输入退出命令后结束整个程序.
-     */
+    /** 将魔法饼干放置在指定的房间列表中的随机房间 */
+    private void placeMagicCookie(List<Room> candidates) {
+        Room target = candidates.get(cookieRandom.nextInt(candidates.size()));
+        target.addItem(new Item("cookie", "a magic cookie that increases your carrying limit", 0));
+    }
+
+    /** 游戏主控循环，直到用户输入退出命令后结束整个程序. */
     public void play()
     {
         printWelcome();
@@ -99,7 +122,7 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -108,6 +131,7 @@ public class Game
      * @param command
      * @return
      */
+
     private boolean processCommand(Command command) {
         if (command.isUnknown()) {
             System.out.println("I don't know what you mean...");
@@ -115,7 +139,6 @@ public class Game
         }
         return registry.execute(command);
     }
-
 
     // implementations of user commands:
 
@@ -132,30 +155,125 @@ public class Game
         parser.showCommands();
     }
 
+    private void look() {
+        System.out.println(player.getCurrentRoom().getLongDescription());
+    }
+
+
+
     /**
      * 执行go指令，向房间的指定方向出口移动，如果该出口连接了另一个房间，则会进入该房间，
      * 否则打印输出错误提示信息.
      */
-    private void goRoom(Command command)
-    {
-        if(!command.hasSecondWord()) {
-            // if there is no second word, we don't know where to go...
+    private void goRoom(Command command) {
+        if (!command.hasSecondWord()) {
             System.out.println("Go where?");
             return;
         }
-
-        String direction = command.getSecondWord();
-
-        // Try to leave current room.
-        Room nextRoom = currentRoom.getExit(direction);
-
-        if (nextRoom == null) {
+        Room next = player.getCurrentRoom().getExit(command.getSecondWord());
+        if (next == null) {
             System.out.println("There is no door!");
+            return;
         }
-        else {
-            currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
+        history.push(player.getCurrentRoom());
+        if (next instanceof TransporterRoom) {
+            next = ((TransporterRoom) next).teleport();
+            System.out.println("A mysterious force teleports you!");
         }
+        player.setCurrentRoom(next);
+        System.out.println(next.getLongDescription());
+    }
+
+    /** 回退一个房间；重复使用可逐层回到起点，栈空时给出提示。 */
+    private void back() {
+        if (history.isEmpty()) {
+            System.out.println("You cannot go back any further.");
+            return;
+        }
+        Room previous = history.pop();
+        player.setCurrentRoom(previous);
+        System.out.println(previous.getLongDescription());
+    }
+
+    /**
+     * 拾取房间内的指定物件；超重时把物件放回房间并提示。
+     *
+     * @param command 形如 {@code take laptop} 的命令
+     */
+    private void take(Command command) {
+        if (!command.hasSecondWord()) {
+            System.out.println("Take what?");
+            return;
+        }
+        String name = command.getSecondWord();
+        Room room = player.getCurrentRoom();
+        Item item = room.removeItem(name);
+        if (item == null) {
+            System.out.println("There is no " + name + " here.");
+            return;
+        }
+        if (!player.canCarry(item)) {
+            room.addItem(item);
+            System.out.println("Too heavy! " + item.getName() + " (" + item.getWeight()
+                    + "kg) exceeds your limit of " + player.getMaxWeight() + "kg.");
+            return;
+        }
+        player.take(item);
+        System.out.println("You take the " + item.getName() + ".");
+    }
+
+    /**
+     * 丢弃背包中的某件物件（{@code drop <name>}）或全部物件（{@code drop all}），
+     * 被丢弃的物件放回当前房间。
+     *
+     * @param command 形如 {@code drop map} 或 {@code drop all} 的命令
+     */
+    private void drop(Command command) {
+        if (!command.hasSecondWord()) {
+            System.out.println("Drop what? (or 'drop all')");
+            return;
+        }
+        String name = command.getSecondWord();
+        Room room = player.getCurrentRoom();
+        if ("all".equalsIgnoreCase(name)) {
+            for (Item item : player.dropAll()) {
+                room.addItem(item);
+            }
+            System.out.println("You drop everything you carry.");
+            return;
+        }
+        Item item = player.drop(name);
+        if (item == null) {
+            System.out.println("You are not carrying " + name + ".");
+            return;
+        }
+        room.addItem(item);
+        System.out.println("You drop the " + item.getName() + ".");
+    }
+
+    /** 同时打印当前房间物件清单与玩家背包清单（各自带总重量）。 */
+    private void items() {
+        System.out.println(player.getCurrentRoom().getItemsDescription());
+        System.out.println(player.getCarriedDescription());
+    }
+
+    /**
+     * 吃掉背包中的魔法饼干并提升负重上限。
+     * 玩家必须先用 {@code take cookie} 拾取饼干，才能执行 {@code eat cookie}。
+     *
+     * @param command 形如 {@code eat cookie} 的命令
+     */
+    private void eat(Command command) {
+        if (!command.hasSecondWord() || !"cookie".equalsIgnoreCase(command.getSecondWord())) {
+            System.out.println("Eat what? (try 'eat cookie')");
+            return;
+        }
+        if (!player.eatCookie()) {
+            System.out.println("You have no magic cookie. Find one and take it first.");
+            return;
+        }
+        System.out.println("You eat the magic cookie! Your carrying limit is now "
+                + player.getMaxWeight() + "kg.");
     }
 
     /**
