@@ -1,0 +1,68 @@
+classDiagram
+    class Game {
+        -CommandRegistry registry
+        -Deque~Room~ history
+        -Player player
+        +play()
+        -registerCommands()
+        -processCommand(Command) boolean
+    }
+    class CommandRegistry {
+        -Map~String, CommandHandler~ handlers
+        +register(String, CommandHandler)
+        +words() Set~String~
+        +execute(Command) boolean
+    }
+    class CommandHandler {
+        <<interface>>
+        +execute(Command) boolean
+    }
+    class CommandWords {
+        -Set~String~ validCommands
+        +isCommand(String) boolean
+        +showAll() String
+    }
+    class Parser {
+        -CommandWords commands
+        +getCommand() Command
+        +showCommands()
+    }
+    class Command {
+        -String commandWord
+        -String secondWord
+    }
+    class Player {
+        -String name
+        -Room currentRoom
+        -List~Item~ carried
+        -int maxWeight
+        +canCarry(Item) boolean
+        +eatCookie() boolean
+    }
+    class Room {
+        -String description
+        -Map~String, Room~ exits
+        -List~Item~ items
+        +getLongDescription() String
+    }
+    class Item {
+        -String name
+        -String description
+        -int weight
+    }
+    class TransporterRoom {
+        -List~Room~ targets
+        -Random random
+        +teleport() Room
+    }
+    Game --> CommandRegistry : registers / dispatches
+    CommandRegistry o-- CommandHandler : handlers
+    CommandRegistry ..> CommandWords : words()
+    Parser --> CommandWords : validates
+    Parser ..> Command : creates
+    Game --> Player : holds
+    Game --> Room : via Player
+    Player --> Room : currentRoom
+    Room o-- Item : items 0..*
+    Room <|-- TransporterRoom
+    TransporterRoom --> Room : teleport target

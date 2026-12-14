@@ -1,0 +1,23 @@
+$ cd "C:/Users/21561/world-of-zuul-1-template-master/world-of-zuul-1-template"
+$ javac -encoding UTF-8 -d out src/cn/edu/whut/sept/zuul/*.java
+$ javac -encoding UTF-8 -cp "out;lib/junit-platform-console-standalone-1.10.2.jar" -d test-out test/cn/edu/whut/sept/zuul/*.java
+$ java -jar lib/junit-platform-console-standalone-1.10.2.jar execute --class-path "out;test-out" --scan-classpath --details=summary --disable-ansi-colors
+
+Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+
+
+Test run finished after 143 ms
+[         5 containers found      ]
+[         0 containers skipped    ]
+[         5 containers started    ]
+[         0 containers aborted    ]
+[         5 containers successful ]
+[         0 containers failed     ]
+[        35 tests found           ]
+[         0 tests skipped         ]
+[        35 tests started         ]
+[         0 tests aborted         ]
+[        35 tests successful      ]
+[         0 tests failed          ]
+
+$ 
